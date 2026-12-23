@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>İyi Ki Doğdun</title>
+  <style>
+    :root {
+      --bg: #080709;
+      --burgundy: #3b0d18;
+      --crimson: #e11d48;
+      --text: #f7f4f5;
+      --muted: #c2b3b8;
+      --gold: #ffcf56;
+      --blue-glow: #2563eb;
+      --blue-soft: #60a5fa;
+      --card: rgba(24, 9, 14, 0.78);
+      --border: rgba(225, 29, 72, 0.28);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(185, 28, 60, 0.34), transparent 48%),
+        radial-gradient(circle at 50% 100%, rgba(37, 99, 235, 0.34), rgba(59, 13, 24, 0.55) 42%, var(--bg) 78%);
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* Alttan çıkan mavi ışıma katmanı */
+    .bottom-blue-aura {
+      position: fixed;
+      left: -10%;
+      right: -10%;
+      bottom: -24vh;
+      height: 56vh;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(ellipse at 50% 80%, rgba(37, 99, 235, 0.55), rgba(29, 78, 216, 0.22) 48%, transparent 75%);
+      filter: blur(28px);
+      opacity: var(--blue-reveal, 0.15);
+      transition: opacity 0.55s ease, transform 0.65s ease;
+      transform: translateY(calc((1 - var(--blue-reveal, 0.15)) * 45px));
+    }
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 30;
+    }
+    .gate {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: linear-gradient(180deg, #080709 0%, #240710 60%, #091226 100%);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    .gate.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .gate-card {
+      text-align: center;
+      max-width: 360px;
+      width: 100%;
+      padding: 32px 24px;
+      border-radius: 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .btn {
+      margin-top: 16px;
+      padding: 12px 24px;
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--crimson), #7f1d2d);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .stage-wrap {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px 64px;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      z-index: 5;
+    }
+    .progress {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      letter-spacing: 0.06em;
+    }
+    .photo-box {
+      position: relative;
+      width: min(86vw, 390px);
+      aspect-ratio: 3 / 4;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(225, 29, 72, 0.45);
+      background: #17080d;
+      box-shadow: 0 24px 65px rgba(127, 29, 45, 0.35), 0 12px 30px rgba(0, 0, 0, 0.7);
+      transition: opacity 0.45s ease, transform 0.65s cubic-bezier(.22,.8,.26,1), filter 0.45s ease;
+    }
+    .photo-box.departing {
+      opacity: 0;
+      transform: translateY(-28px) scale(0.94);
+      filter: blur(6px);
+    }
+    .photo-box.entering {
+      opacity: 0;
+      transform: translateY(22px) scale(0.97);
+    }
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .quote {
+      margin-top: 22px;
+      max-width: 520px;
+      text-align: center;
+      font-size: clamp(18px, 3.6vw, 23px);
+      font-weight: 500;
+      min-height: 3.2em;
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .quote.fade { opacity: 0; transform: translateY(8px); }
+    .hint {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Yıldız sahnesi */
+    .star-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(127, 29, 45, 0.45), rgba(8, 7, 9, 0.88));
+      backdrop-filter: blur(6px);
+    }
+    .star-layer.active { display: flex; }
+    .star {
+      width: 120px;
+      height: 120px;
+      fill: var(--gold);
+      filter: drop-shadow(0 0 28px rgba(225, 29, 72, 0.75)) drop-shadow(0 0 18px rgba(255, 207, 86, 0.85));
+      transform: scale(0.25) rotate(0deg);
+    }
+    .star.impact {
+      animation: starSpinImpact 1.35s cubic-bezier(.16,.9,.24,1.15) forwards;
+    }
+    @keyframes starSpinImpact {
+      0%   { transform: scale(0.25) rotate(0deg); opacity: 0.4; }
+      55%  { transform: scale(1.65) rotate(680deg); opacity: 1; }
+      78%  { transform: scale(0.86) rotate(730deg); opacity: 1; }
+      100% { transform: scale(1.12) rotate(720deg); opacity: 1; }
+    }
+
+    /* Mektup ve sayaç */
+    .aftermath {
+      display: none;
+      position: relative;
+      z-index: 5;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 40px 20px 120px;
+    }
+    .aftermath.visible {
+      display: block;
+      animation: revealLetter 0.9s ease forwards;
+    }
+    @keyframes revealLetter {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .letter {
+      padding: 32px 26px;
+      border-radius: 26px;
+      background: linear-gradient(165deg, rgba(84, 15, 31, 0.72), rgba(14, 9, 14, 0.92));
+      border: 1px solid rgba(225, 29, 72, 0.45);
+      box-shadow: 0 0 55px rgba(159, 18, 57, 0.25);
+    }
+    .letter h1 { margin-top: 0; color: #ff6b8b; font-size: clamp(26px, 5vw, 34px); }
+    .letter p { font-size: 17px; line-height: 1.75; }
+
+    .counter-box {
+      margin-top: 64px;
+      padding: 28px 20px;
+      border-radius: 26px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(44, 10, 20, 0.55), rgba(15, 42, 108, 0.45));
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      box-shadow: 0 18px 60px rgba(37, 99, 235, 0.25);
+    }
+    .counter-grid {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      padding: 18px 10px;
+      border-radius: 18px;
+      background: rgba(9, 14, 28, 0.72);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+    }
+    .stat strong { display: block; font-size: 28px; color: var(--blue-soft); }
+    .stat span { font-size: 13px; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="bottom-blue-aura" id="blueAura"></div>
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="gate" id="gate">
+    <div class="gate-card">
+      <div style="color:#ff6b8b; font-weight:700; letter-spacing:0.12em;">QR AÇILDI</div>
+      <h2>Eskilere ufak bir olculuk :33</h2>
+      <p style="color:var(--muted)">anılar.</p>
+      <button class="btn" id="startBtn">Başla</button>
+    </div>
+  </div>
+
+  <main class="stage-wrap" id="stage" aria-live="polite">
+    <div class="progress" id="progress">1 / 12</div>
+    <div class="photo-box" id="photoBox">
+      <img id="photoImg" src="photos/1.jpg" alt="1. fotoğraf"
+        onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22800%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%232b0913%22/><text x=%2250%25%22 y=%2250%25%22 fill=%22%23f7f4f5%22 font-size=%2236%22 text-anchor=%22middle%22>Fotoğraf</text></svg>'" />
+    </div>
+    <div class="quote" id="quote"></div>
+    <div class="hint" id="hint">Devam etmek için ekrana dokun</div>
+  </main>
+
+  <div class="star-layer" id="starLayer">
+    <svg class="star" id="starSvg" viewBox="0 0 24 24" aria-label="Sarı yıldız">
+      <path d="M12 2.2l2.95 6.08 6.7.95-4.87 4.7 1.17 6.67L12 17.43l-5.95 3.17 1.17-6.67L2.35 9.23l6.7-.95L12 2.2z" />
+    </svg>
+  </div>
+
+  <section class="aftermath" id="aftermath">
+    <article class="letter">
+      <h1>İyi Ki Doğdun</h1>
+      <p>
+        Sevgili Zeze ya da Zezişim,
+        Doğum doğum gününü en içten dileklerimle kutluyorum. İyi ki doğduun :33
+        Umarım her doğum gününü birlikte kutlarız ve bu arkadaşlığımız hep böyle güzel devam eder. 
+        Yeni yaşın sana sağlık, mutluluk ve başarı getirir. sevdiğin kişiyle de umarım düşünerek kendini yormak yerine net bir cevapla ilerlersin. :33
+        Seninle tanışıp buralara kadar geldiğim için çok mutluyum. iyi ki varsın gerçekten. 
+        hep en sıkışıp olduğum anlarda yanımda olup bana destek çıktın. ne kadar teşekkür etsem az. 
+        Senin sıkıntın yardımcı olamadığım her anlar için özür dilerim. Bunun için beni affet bazen doğru kelimeleri bulamıyorum.
+        Umarım bu yeni yaşında da hep yan yana oluruz. Ve hep yanında olabilirim. İyi ki doğdun Zeze. Seni çok seviyorum. Seninle tanıştığım için çok mutluyum. İyi ki varsın. 
+        İyi ki benim arkadaşım oldun. Sen hep bana bir arkadaş bir dosttan çok fazlası oldun :>> 
+        Benim için çok değerlisin. Yeni yaşın sana huzur, sağlık ve mutluluk getirsin. 
+        Tekrar doğum günün kutlu olsun. İyi ki doğdun Zerya^^.
+      </p>
+      <p style="color:var(--muted); margin-bottom:0;">Aşağı kaydırarak sayacımızı görebilirsin.</p>
+    </article>
+
+    <div class="counter-box" id="counter">
+      <h2>Tanıştığımız günden beri</h2>
+      <p style="color:#bfdbfe">Başlangıç: 9 Eylül 2024</p>
+      <div class="counter-grid" id="counterGrid"></div>
+    </div>
+  </section>
+
+  <script>
+    const SCENES = [
+      { img: "photos/1.jpg",  quote: "burda etütte kalmıştık o ara çekmiştik:>>" },
+      { img: "photos/2.jpg",  quote: "burda da müze gezisiydi, o gün güzeldii." },
+      { img: "photos/3.jpg",  quote: "bu da etüttt ne güzel sırıtıyom görüyor musun ^^ (hehe)." },
+      { img: "photos/4.jpg",  quote: "bu da yine etüttü bence etütte ki en iyi fotoğrafımız:D." },
+      { img: "photos/5.jpg",  quote: "AY bu 9'da almanca dersinde efekt deniyordukk." },
+      { img: "photos/6.jpg",  quote: "gizlice çektim dövme beni." },
+      { img: "photos/7.jpg",  quote: "bunda da çok iyi çıkmışız." },
+      { img: "photos/8.jpg",  quote: "burda da paintboll gitmiştik benim için en iyi ikinci gündü ilki tarsus gezisiydi :>>>." },
+      { img: "photos/9.jpg",  quote: "yağmur yağıyor diye şemsiyeyi tutuyordun, yerimseniihehe." },
+      { img: "photos/10.jpg", quote: "burda ki de aynı şekil paylaşmicam diye bişeyden söz etmedik demi :>>>." },
+      { img: "photos/11.jpg", quote: "burası da aynı nur yüzünü keşke şemsiye sapıyla kapatmasaydın ^^." },
+      { img: "photos/12.jpg", quote: "burda da şemsiye tutuyordun ne kadar güzel vakit geçirmişiz değil mi?:}." }
+    ];
+
+    const MEET_DATE = new Date("2024-09-09T00:00:00");
+
+    let index = 0;
+    let phase = "photos";
+    let busy = false;
+
+    const gate = document.getElementById("gate");
+    const stage = document.getElementById("stage");
+    const photoBox = document.getElementById("photoBox");
+    const photoImg = document.getElementById("photoImg");
+    const quoteEl = document.getElementById("quote");
+    const progressEl = document.getElementById("progress");
+    const hintEl = document.getElementById("hint");
+    const starLayer = document.getElementById("starLayer");
+    const starSvg = document.getElementById("starSvg");
+    const aftermath = document.getElementById("aftermath");
+    const blueAura = document.getElementById("blueAura");
+
+    // Kaydırdıkça alttan çıkan mavi ışımayı güçlendir
+    function updateBlueScroll() {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? window.scrollY / scrollable : 0;
+      const strength = Math.min(1, Math.max(0.12, 0.12 + ratio * 0.95));
+      blueAura.style.setProperty("--blue-reveal", strength.toFixed(3));
+    }
+    window.addEventListener("scroll", updateBlueScroll, { passive: true });
+    window.addEventListener("resize", updateBlueScroll);
+
+    function renderScene(i) {
+      const s = SCENES[i];
+      progressEl.textContent = `${i + 1} / ${SCENES.length}`;
+      photoImg.src = s.img;
+      photoImg.alt = `${i + 1}. fotoğraf`;
+      quoteEl.textContent = s.quote;
+      hintEl.textContent = i === SCENES.length - 1
+        ? "Son söz bu — yıldız için tekrar dokun"
+        : "Sonraki fotoğraf ve söz için dokun";
+    }
+
+    renderScene(0);
+
+    function closeGate() { gate.classList.add("hidden"); }
+    document.getElementById("startBtn").addEventListener("click", closeGate);
+    if (new URLSearchParams(location.search).get("open") === "1") closeGate();
+
+    const canvas = document.getElementById("fxCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    function resizeCanvas() {
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+    }
+    resizeCanvas();
+    addEventListener("resize", resizeCanvas);
+
+    function burstSparkles(cx, cy, count = 110) {
+      const palette = ["#ffcf56", "#e11d48", "#9f1239", "#60a5fa"];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const speed = 2.2 + Math.random() * 7.5;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 2 + Math.random() * 4.5,
+          color: palette[i % palette.length],
+          life: 1,
+          decay: 0.012 + Math.random() * 0.016
+        });
+      }
+    }
+
+    function tickSparkles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.98;
+        p.vy *= 0.98;
+        p.life -= p.decay;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      requestAnimationFrame(tickSparkles);
+    }
+    tickSparkles();
+
+    function triggerStarImpact() {
+      phase = "done";
+      busy = true;
+      starLayer.classList.add("active");
+      starSvg.classList.remove("impact");
+      void starSvg.offsetWidth;
+      starSvg.classList.add("impact");
+
+      setTimeout(() => {
+        burstSparkles(innerWidth / 2, innerHeight / 2, 130);
+      }, 950);
+
+      setTimeout(() => {
+        starLayer.classList.remove("active");
+        stage.style.display = "none";
+        aftermath.classList.add("visible");
+        updateBlueScroll();
+        aftermath.scrollIntoView({ behavior: "smooth", block: "start" });
+        busy = false;
+      }, 1750);
+    }
+
+    stage.addEventListener("click", () => {
+      if (busy || phase === "done") return;
+
+      if (index < SCENES.length - 1) {
+        busy = true;
+        photoBox.classList.add("departing");
+        quoteEl.classList.add("fade");
+
+        setTimeout(() => {
+          index++;
+          renderScene(index);
+          photoBox.classList.remove("departing");
+          photoBox.classList.add("entering");
+          requestAnimationFrame(() => {
+            photoBox.classList.remove("entering");
+            quoteEl.classList.remove("fade");
+          });
+          busy = false;
+        }, 420);
+      } else {
+        triggerStarImpact();
+      }
+    });
+
+    const counterGrid = document.getElementById("counterGrid");
+    function renderCounter() {
+      const now = new Date();
+      const diff = Math.max(0, now - MEET_DATE);
+      const sec = Math.floor(diff / 1000) % 60;
+      const min = Math.floor(diff / 60000) % 60;
+      const hr = Math.floor(diff / 3600000) % 24;
+      const totalDays = Math.floor(diff / 86400000);
+      const years = Math.floor(totalDays / 365);
+      const days = totalDays % 365;
+
+      const items = [
+        ["Yıl", years],
+        ["Gün", days],
+        ["Saat", hr],
+        ["Dakika", min],
+        ["Saniye", sec]
+      ];
+      counterGrid.innerHTML = items.map(([label, val]) => `
+        <div class="stat">
+          <strong>${String(val).padStart(2, "0")}</strong>
+          <span>${label}</span>
+        </div>
+      `).join("");
+    }
+    renderCounter();
+    setInterval(renderCounter, 1000);
+    updateBlueScroll();
+  </script>
+</body>
+</html>
